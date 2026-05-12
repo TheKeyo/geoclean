@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOE Cleaning - Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary:      #00a86b;
+            --primary-dark: #008754;
+            --secondary:    #6366f1;
+            --success:      #10b981;
+            --warning:      #f59e0b;
+            --danger:       #ef4444;
+            --dark:         #1f2937;
+            --light:        #f3f4f6;
+            --white:        #ffffff;
+            --border:       #e5e7eb;
+            --shadow:       0 1px 3px rgba(0,0,0,0.1);
+            --shadow-lg:    0 10px 25px -5px rgba(0,0,0,0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        /* ── Login Screen ─────────────────────────────────────────────── */
+
+        #loginScreen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .login-card {
+            background: var(--white);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+            font-size: 1.5rem;
+        }
+
+        .login-card p {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .login-logo {
+            display: block;
+            margin: 0 auto 1.5rem;
+            height: 48px;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--dark);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .login-error {
+            margin-bottom: 1rem;
+            color: var(--danger);
+            font-size: 0.9rem;
+            text-align: center;
+            display: none;
+        }
+
+        /* ── Admin Screen ─────────────────────────────────────────────── */
+
+        #adminScreen {
+            display: none;
+        }
+
+        .admin-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .admin-header {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 24px 30px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .admin-header-left h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .admin-header-left p {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-top: 2px;
+        }
+
+        .admin-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat-card.success { border-left-color: var(--success); }
+        .stat-card.warning { border-left-color: var(--warning); }
+        .stat-card.revenue { border-left-color: var(--secondary); }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: white;
+        }
+
+        .stat-card.success .stat-icon { background: var(--success); }
+        .stat-card.warning .stat-icon { background: var(--warning); }
+        .stat-card.revenue .stat-icon { background: var(--secondary); }
+
+        .stat-value {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--dark);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        /* Main content */
+        .main-content {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 24px 30px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .content-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            min-width: 220px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 14px 10px 38px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: #9ca3af;
+        }
+
+        .filter-select {
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            background: var(--white);
+            cursor: pointer;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .btn:hover { opacity: 0.88; }
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary  { background: var(--primary);   color: white; }
+        .btn-secondary{ background: var(--light);      color: var(--dark); }
+        .btn-danger   { background: var(--danger);     color: white; }
+        .btn-logout   { background: #f3f4f6;           color: var(--dark); }
+
+        .btn-sm { padding: 6px 12px; font-size: 13px; }
+
+        /* Table */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .orders-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .orders-table th {
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 2px solid var(--border);
+            color: #6b7280;
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .orders-table td {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        .orders-table tr:last-child td { border-bottom: none; }
+        .orders-table tr:hover td { background: #f9fafb; }
+
+        /* Status select */
+        .status-select {
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .status-pending   { background: #fef3c7; color: #92400e; }
+        .status-confirmed { background: #dbeafe; color: #1e40af; }
+        .status-completed { background: #d1fae5; color: #065f46; }
+        .status-cancelled { background: #fee2e2; color: #991b1b; }
+
+        .actions { display: flex; gap: 6px; }
+
+        /* Language switcher */
+        .lang-dropdown { position: relative; }
+
+        .lang-current {
+            background: var(--light);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+
+        .lang-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            min-width: 130px;
+            z-index: 100;
+        }
+
+        .lang-menu.show { display: block; }
+
+        .lang-option {
+            padding: 9px 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .lang-option:hover { background: var(--light); }
+        .lang-option:first-child { border-radius: 8px 8px 0 0; }
+        .lang-option:last-child  { border-radius: 0 0 8px 8px; }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal[style*="block"] {
+            display: flex !important;
+        }
+
+        .modal-content {
+            background: var(--white);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title { font-size: 1.1rem; font-weight: 600; }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.4rem;
+            cursor: pointer;
+            color: #6b7280;
+            line-height: 1;
+        }
+
+        .close-btn:hover { color: var(--dark); }
+
+        .modal-body { padding: 24px; }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .order-details p {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .order-details p:last-child { border-bottom: none; }
+        .order-details strong { color: #6b7280; font-weight: 500; flex-shrink: 0; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .admin-container { padding: 12px; }
+            .admin-header { padding: 16px; }
+            .admin-header-left h1 { font-size: 1.2rem; }
+            .main-content { padding: 16px; }
+            .controls { width: 100%; }
+            .search-box { min-width: 0; flex: 1; }
+            .orders-table { font-size: 12px; }
+            .orders-table th, .orders-table td { padding: 10px 8px; }
+            .actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── Login Screen ──────────────────────────────────────────────────── -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <img src="../images/logo.png" alt="GOE" class="login-logo" onerror="this.style.display='none'">
+            <h2>GOE Cleaning</h2>
+            <p>Админ хэсэгт нэвтрэх</p>
+            <div id="loginError" class="login-error"></div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">И-мэйл</label>
+                    <input type="email" id="loginEmail" placeholder="admin@goecleaning.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Нууц үг</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+                    Нэвтрэх
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── Admin Screen ──────────────────────────────────────────────────── -->
+    <div id="adminScreen">
+        <div class="admin-container">
+
+            <!-- Header -->
+            <div class="admin-header">
+                <div class="admin-header-left">
+                    <h1>GOE Cleaning — Админ</h1>
+                    <p>Захиалгуудыг удирдах, статистик харах</p>
+                </div>
+                <div class="admin-header-right">
+                    <!-- Language switcher -->
+                    <div class="lang-dropdown">
+                        <button class="lang-current" onclick="toggleLangDropdown()">
+                            <span class="lang-flag">🇲🇳</span>
+                            <span class="lang-name">Монгол</span>
+                            <i data-lucide="chevron-down" style="width:14px;height:14px;"></i>
+                        </button>
+                        <div class="lang-menu" id="langMenu">
+                            <div class="lang-option" data-lang="mn" onclick="switchLanguage('mn')">
+                                <span>🇲🇳</span><span>Монгол</span>
+                            </div>
+                            <div class="lang-option" data-lang="zh" onclick="switchLanguage('zh')">
+                                <span>🇨🇳</span><span>中文</span>
+                            </div>
+                            <div class="lang-option" data-lang="en" onclick="switchLanguage('en')">
+                                <span>🇺🇸</span><span>English</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Logout -->
+                    <button class="btn btn-logout" onclick="logout()">
+                        <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+                        Гарах
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i data-lucide="shopping-cart" style="width:20px;height:20px;"></i></div>
+                    <div>
+                        <div class="stat-value" id="totalOrders">0</div>
+                        <div class="stat-label">Нийт захиалга</div>
+                    </div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-icon"><i data-lucide="clock" style="width:20px;height:20px;"></i></div>
+                    <div>
+                        <div class="stat-value" id="pendingOrders">0</div>
+                        <div class="stat-label">Хүлээгдэж байна</div>
+                    </div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-icon"><i data-lucide="check-circle" style="width:20px;height:20px;"></i></div>
+                    <div>
+                        <div class="stat-value" id="completedOrders">0</div>
+                        <div class="stat-label">Дууссан</div>
+                    </div>
+                </div>
+                <div class="stat-card revenue">
+                    <div class="stat-icon"><i data-lucide="trending-up" style="width:20px;height:20px;"></i></div>
+                    <div>
+                        <div class="stat-value" id="totalRevenue">0₮</div>
+                        <div class="stat-label">Нийт орлого</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders table -->
+            <div class="main-content">
+                <div class="content-header">
+                    <h2 class="content-title">Захиалгууд</h2>
+                    <div class="controls">
+                        <div class="search-box">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="searchInput" placeholder="Хайх...">
+                        </div>
+                        <select class="filter-select" id="statusFilter">
+                            <option value="">Бүх төлөв</option>
+                            <option value="pending">Хүлээгдэж байна</option>
+                            <option value="confirmed">Баталгаажсан</option>
+                            <option value="completed">Дууссан</option>
+                            <option value="cancelled">Цуцлагдсан</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="exportOrders()">
+                            <i data-lucide="download" style="width:15px;height:15px;"></i>
+                            Excel
+                        </button>
+                        <button class="btn btn-primary" onclick="adminPanel.loadOrders()">
+                            <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i>
+                            Шинэчлэх
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Дугаар</th>
+                                <th>Огноо</th>
+                                <th>Харилцагч</th>
+                                <th>Үйлчилгээ</th>
+                                <th>Үнэ</th>
+                                <th>Төлөв</th>
+                                <th>Үйлдэл</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── Order Detail Modal ────────────────────────────────────────────── -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Захиалгын дэлгэрэнгүй</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Хаах</button>
+                <button class="btn btn-danger" id="deleteOrderBtn">Устгах</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../translations.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
